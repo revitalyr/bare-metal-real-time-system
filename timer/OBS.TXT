@@ -1,0 +1,175 @@
+
+class    cls
+{
+  private:
+  protected:
+  public:
+};
+
+
+// clsChanel
+//   Обеспечивает для приложений абстрактный источник данных из
+//   внешнего мира
+//
+class    clsChanel
+{
+  private:
+                      //  "Окно" для приема и обработки данных
+                      //  !!! вызывается в ассинхронном режиме !!!
+    virtual void    Registr (word Data, long Time) ABSTRACT;
+
+  protected:
+  public:
+
+};
+
+              //  Недопустимый номер канала на приборе
+#define     NO_CARD_CHAN    clsMeasCard::tIdChan (ERR_IND)
+
+// clsMeasCard
+//   Измерительный прибор с коммутируемыми каналами. Акты коммутации и
+//   производства наблюдений разнесены во времени. Коммутация регистрируется
+//   и управление возвращается вызвавшему. Прибор начинает измерения на
+//   заданном физическом канале и после завершения измерений актвизирует
+//   соответствующий приемник данных.
+//
+сlass    clsMeasCard
+{
+  public:
+    typedef   uint      tIdChan;
+
+  private:
+  protected:
+  public:
+                        //  Начать измерения на канале No
+    virtual Boolean   Start (uint No) ABSTRACT;
+                        //  Установить логический приемник данных для No-го
+                        //  канала
+    Boolean           Link (uint No, clsChanel *Reciver);
+                        //  Дать номер канала на плате по строке идентификации
+    tIdChan           GetChanNo (clsString const &IdString) const;
+};
+
+
+//  clsTimer
+//    Менежер временных интервалов. Отслеживает необходимость периодической
+//    активизации обработчиков.
+//
+class    clsTimer
+{
+  public:
+    typedef   uint      tTime;    //  Время в терминах таймера
+    eType             //  Типы обработчиков таймерных событий
+    {
+      PERIODIC,       //  Периодический вызов
+      ONCE,           //  Разовый вызов
+      NONE            //  Защита от ошибок
+    };
+
+  private:
+  protected:
+  public:
+    Boolean           CheckIn (clsTmrSR *SR, eType Type, tTime Time);
+};
+
+//  clsTmrSR
+//    Обработчик таймерного события.
+//
+class    clsTnrSR
+{
+  private:
+  protected:
+  public:
+    virtual Boolean   Action (clsTimer::tTime CurTime) ABSTRACT;
+};
+
+// clsObserver
+//   Наблюдатель, производящий запуск наблюдений на заданных каналах через
+//   заданные промежутки времени. Логически представляется как плата со
+//   слотами, в которые можно устанавливать измерительные приборы. На
+//   этой же плате установлен таймер, разрешающая способность которого
+//   определяет максимальную частоту опроса каналов на измерительных
+//   приборах. Использование наблюдателя предполагает следующее
+//   использование:
+//     - установка измерительных приборов. При установке выясняются диапазоны
+//       номеров физических каналов, обслуживаемых приборов (с контролем на
+//       неперекрытие диапазонов).
+//     - регистрация приемников данных. При регистрации указывается строка
+//       идентификации физического канала по которой наблюдатель находит
+//       слот, обслуживающий этот канал, и найденному слоту устанавливается
+//       приемник данных для данного канала.
+//     - программирование таймера. Для таймера создается "стартер", знающий
+//       слот и номер канала на слоте, который интерпретируется как обработчик
+//       периодического таймерного события.
+//   Таймер отслеживает необходимость запуска каналов (работая в режиме
+//   обработки прерываний от физического таймера) и в нужные моменты
+//   активизирует "стартеры" каналов. Измерительный прибор выполнив измерение
+//   (получив управление как обработчик прерывания) вызывает приемник
+//   (логический канал) для регистрации полученного значения и/или времени
+//   момента измерения.
+//
+class    clsObserver
+{
+  private:
+    struct  sStarter
+            : public clsTmrSR
+    {
+      clsMeasCard::tIdChan  IdChan;
+      clsMeasCard         * Card;
+
+                      sStarter (clsMeasCard::tIdChan Id, clsMeasCard *Card);
+
+      Boolean         Action (clsTimer::tTime Time);
+    };
+
+  private:
+    clsVectP <clsMeasCard>    Slots;    //  Слоты с установленными картами
+    cslTimer                  Sheduler; //  Менежер запусков
+
+  protected:
+  public:
+                      //  Установить измерительный прибор в слот наблюдателя
+    Boolean         Mount (clsMeasCard *Card);
+                      //  Зарегистрировать логический канал и связать его с
+                      //  физическим
+    Boolean         Attach (clsChanel *Reciver, clsString const &IdChan);
+};
+
+
+//  Attach (clsChanel *Reciver, clsString const &IdChan)
+//    Регистрация логического канала Reciver и сцепление его с физическим
+//    каналом, основываясь на строке идентификации IdChan
+//    Возвращает удачность операции.
+//
+Boolean  clsObserver::
+Attach (clsChanel *Reciver, clsString const &IdChan)
+{
+  Boolean               Ok      = FALSE;
+  uint                  N       = Slots.GetDim ();
+  clsMeasCard::tIdChan  ChanNo  = NO_CARD_CHAN;
+
+    //  Поиск карты, которая сможет обслужить канал
+    for (uint i = 0; i < N; i++)
+    {
+      clsMeasCard     * Slot    = Slots [i];
+
+      if ( (ChanNo = Slot->GetChanNo (IdChan)) != NO_CARD_CHAN )
+      {
+        sStarter      * Starter = new sStarter (ChanNo, Slot);
+
+        if ( NOT (Ok = Sheduler.CheckIn (Starter)  AND
+                       Slot->Link (ChanNo, Reciver)  ) )
+          delete Starter;
+
+        break;
+      }
+    }
+
+    return Ok;
+}
+
+Boolean clsObserver::sStarter::
+Action (clsTimer::tTime Time)
+{
+  return Card->Start (ChanNo);
+}
