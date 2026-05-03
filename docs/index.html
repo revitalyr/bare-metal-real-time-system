@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAD Camera System - Technical Documentation</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header h1 span {
+            background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        
+        .nav-tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1em;
+            font-weight: 500;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .nav-tab:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .feature-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .feature-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .feature-list {
+            list-style: none;
+        }
+        
+        .feature-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .feature-list li::before {
+            content: "✅";
+            position: absolute;
+            left: 0;
+        }
+        
+        .diagram-container {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            overflow-x: auto;
+            overflow-y: auto;
+            min-height: 400px;
+            position: relative;
+        }
+        
+        .diagram-wrapper {
+            transform-origin: top left;
+            transition: transform 0.3s ease;
+        }
+        
+        .scale-controls {
+            position: sticky;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            padding: 8px;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            float: right;
+            margin-bottom: 10px;
+        }
+        
+        .scale-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.2s ease;
+        }
+        
+        .scale-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+        
+        .scale-display {
+            min-width: 60px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.9em;
+        }
+        
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        .info-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        .info-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .info-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        h3 {
+            color: #667eea;
+            margin: 25px 0 15px;
+            font-size: 1.4em;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+        
+        .badge-primary {
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+        }
+        
+        .badge-success {
+            background: rgba(40, 167, 69, 0.2);
+            color: #28a745;
+        }
+        
+        .badge-warning {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .nav-tab {
+                padding: 12px 18px;
+                font-size: 0.9em;
+            }
+            
+            .tab-content {
+                padding: 20px;
+            }
+            
+            .scale-controls {
+                position: sticky;
+            }
+            
+            .scale-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><span>VAD Camera System</span></h1>
+            <p>Vertebral Axial Decompression Medical Device - Real-Time Control System (MPP-0002220)</p>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="overview">📊 Overview</button>
+            <button class="nav-tab" data-tab="architecture">🏗️ Architecture</button>
+            <button class="nav-tab" data-tab="treatment">🔄 Treatment Flow</button>
+            <button class="nav-tab" data-tab="data">🗄️ Data Structures</button>
+            <button class="nav-tab" data-tab="safety">🛡️ Safety</button>
+            <button class="nav-tab" data-tab="deploy">🚀 Deployment</button>
+        </div>
+        
+        <div class="tab-content active" id="overview">
+            <h2>System Overview</h2>
+            
+            <div class="feature-section">
+                <h3>Vertebral Axial Decompression (VAD)</h3>
+                <p>Non-surgical treatment system for intervertebral disc herniation and chronic back pain through controlled spinal decompression.</p>
+            </div>
+            
+            <div class="feature-section">
+                <h3>Key Capabilities</h3>
+                <ul class="feature-list">
+                    <li>Real-time traction force monitoring and control</li>
+                    <li>Automated treatment protocols via state machine</li>
+                    <li>Precise timing control for decompression cycles</li>
+                    <li>Multi-layered safety interlocks and emergency stop</li>
+                    <li>Position sensing with hardware boundary limits</li>
+                    <li>Operator control panel with real-time gauges</li>
+                </ul>
+            </div>
+            
+            <div class="feature-section">
+                <h3>Technology Stack</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Component</th>
+                        <th>Specification</th>
+                    </tr>
+                    <tr>
+                        <td>Language</td>
+                        <td>C++ (pre-C++98 era)</td>
+                    </tr>
+                    <tr>
+                        <td>Platform</td>
+                        <td>MS-DOS / x86 bare-metal</td>
+                    </tr>
+                    <tr>
+                        <td>Build System</td>
+                        <td>Borland/Turbo C++</td>
+                    </tr>
+                    <tr>
+                        <td>Target Hardware</td>
+                        <td>386/486/Pentium embedded controller</td>
+                    </tr>
+                    <tr>
+                        <td>Real-time Model</td>
+                        <td>Interrupt-driven with hardware timer</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <h3>High-Level Architecture</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+graph TD
+    subgraph HW[Hardware Layer]
+        TIMER[Hardware Timer]
+        ADC[Force Sensors ADC]
+        MOTOR[Motor Drivers]
+        INT[Interrupt Controller]
+    end
+    
+    subgraph RT[Real-Time Scheduler]
+        TMR[clsTimeServ<br/>Timer Service]
+        ISR[clsISR<br/>Interrupt Handler]
+        EV[clsTmrEvent<br/>Event Manager]
+    end
+    
+    subgraph CTRL[Treatment Control]
+        UI[clsCamPanel<br/>Control Panel]
+        FSM[clsFinitAuto<br/>State Machine]
+        GAUGE[clsGauge2<br/>Status Gauges]
+    end
+    
+    subgraph SAFE[Safety Layer]
+        SENSOR[clsB_SENSOR<br/>Force/Position Sensors]
+        LIMIT[Hardware Limits]
+        WATCHDOG[Watchdog Timer]
+    end
+    
+    TIMER --> ISR
+    INT --> ISR
+    ISR --> TMR
+    TMR --> EV
+    EV --> FSM
+    FSM --> UI
+    UI --> GAUGE
+    ADC --> SENSOR
+    SENSOR --> FSM
+    FSM --> MOTOR
+    LIMIT --> ISR
+    WATCHDOG --> TMR
+                    </pre>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="architecture">
+            <h2>Component Architecture</h2>
+            
+            <div class="feature-section">
+                <h3>Core Components</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Class</th>
+                        <th>Module</th>
+                        <th>Responsibility</th>
+                    </tr>
+                    <tr>
+                        <td><code>clsTimeServ</code></td>
+                        <td>timer/</td>
+                        <td>Main timer service, manages treatment timing and phase transitions</td>
+                    </tr>
+                    <tr>
+                        <td><code>clsTmrSR</code></td>
+                        <td>timer/</td>
+                        <td>Timer service requests, callback registration for state changes</td>
+                    </tr>
+                    <tr>
+                        <td><code>clsISR</code></td>
+                        <td>timer/</td>
+                        <td>Hardware interrupt service routines</td>
+                    </tr>
+                    <tr>
+                        <td><code>clsCamPanel</code></td>
+                        <td>camera/</td>
+                        <td>Main control panel UI, operator interface</td>
+                    </tr>
+                    <tr>
+                        <td><code>clsFinitAuto</code></td>
+                        <td>camera/</td>
+                        <td>Finite state machine for treatment protocol automation</td>
+                    </tr>
+                    <tr>
+                        <td><code>clsB_SENSOR</code></td>
+                        <td>camera/</td>
+                        <td>Safety sensors for force limiting and position monitoring</td>
+                    </tr>
+                    <tr>
+                        <td><code>clsGauge2</code></td>
+                        <td>camera/</td>
+                        <td>Real-time status gauges for force and position display</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <h3>Component Interaction Sequence</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+sequenceDiagram
+    participant OP as Operator
+    participant UI as clsCamPanel
+    participant FSM as clsFinitAuto
+    participant TMR as clsTimeServ
+    participant ISR as clsISR
+    participant HW as Hardware
+    participant SN as clsB_SENSOR
+    
+    OP->>UI: Start Treatment
+    UI->>FSM: Initiate Protocol
+    FSM->>FSM: State: IDLE→APPROACH
+    FSM->>TMR: Schedule Approach Phase
+    TMR->>ISR: Register Timer
+    loop Timer Interrupt
+        ISR->>TMR: Service()
+        TMR->>FSM: Phase Complete
+    end
+    FSM->>HW: Apply Traction
+    SN->>FSM: Force Feedback
+    FSM->>FSM: State: APPROACH→HOLD
+    FSM->>TMR: Schedule Hold Phase
+    loop Hold Phase
+        SN->>FSM: Continuous Monitoring
+        FSM->>UI: Update Gauges
+    end
+    FSM->>FSM: State: HOLD→RELEASE
+    FSM->>HW: Release Traction
+    FSM->>UI: Treatment Complete
+    UI->>OP: Session End
+                    </pre>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="treatment">
+            <h2>Treatment Flow</h2>
+            
+            <div class="feature-section">
+                <h3>Treatment Protocol States</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>State</th>
+                        <th>Description</th>
+                        <th>Timer Type</th>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-primary">IDLE</span></td>
+                        <td>System ready, patient positioning phase</td>
+                        <td>TS_RELATIVE</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-warning">APPROACH</span></td>
+                        <td>Gradual traction application to target force</td>
+                        <td>TS_RELATIVE</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-success">HOLD</span></td>
+                        <td>Sustained decompression phase</td>
+                        <td>TS_CYCLIC</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-warning">RELEASE</span></td>
+                        <td>Controlled release of traction force</td>
+                        <td>TS_RELATIVE</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge badge-primary">COMPLETE</span></td>
+                        <td>Session end, patient release</td>
+                        <td>TS_ABSOLUTE</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <h3>Treatment State Machine</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+graph LR
+    IDLE([IDLE]) --> APPROACH
+    APPROACH -->|Force Target Reached| HOLD
+    APPROACH -->|Emergency Stop| IDLE
+    HOLD -->|Timer Expired| RELEASE
+    HOLD -->|Cyclic Protocol| HOLD
+    HOLD -->|Force Limit Exceeded| RELEASE
+    RELEASE -->|Traction Zero| COMPLETE
+    RELEASE -->|Emergency| IDLE
+    COMPLETE -->|Next Session| IDLE
+    
+    style IDLE fill:#6c757d
+    style APPROACH fill:#ffc107
+    style HOLD fill:#28a745
+    style RELEASE fill:#ffc107
+    style COMPLETE fill:#667eea
+                    </pre>
+                </div>
+            </div>
+            
+            <h3>Treatment Cycle Flow</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+graph TD
+    START([Start]) --> INIT[System Initialization]
+    INIT --> CHECK{Safety Check}
+    CHECK -->|Pass| POS[Patient Positioning]
+    CHECK -->|Fail| ERR[Error State]
+    POS --> TRACT[Apply Traction]
+    TRACT --> MONITOR{Force OK}
+    MONITOR -->|Yes| HOLD[Hold Phase]
+    MONITOR -->|No| ADJUST[Adjust Traction]
+    ADJUST --> TRACT
+    HOLD --> TIMER[Cycle Timer]
+    TIMER -->|Repeat| HOLD
+    TIMER -->|Complete| RELEASE[Release Traction]
+    RELEASE --> DONE[Session Complete]
+    ERR --> STOP([Emergency Stop])
+    DONE --> NEXT{Next Session}
+    NEXT -->|Yes| POS
+    NEXT -->|No| END([End])
+    
+    style INIT fill:#667eea
+    style HOLD fill:#28a745
+    style ERR fill:#dc3545
+    style STOP fill:#dc3545
+                    </pre>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="data">
+            <h2>Data Structures</h2>
+            
+            <div class="feature-section">
+                <h3>Core Data Structures</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Structure</th>
+                        <th>Class</th>
+                        <th>Fields</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><code>sItem</code></td>
+                        <td>clsTimeServ</td>
+                        <td>Reactor, Flags</td>
+                        <td>Timer queue entry</td>
+                    </tr>
+                    <tr>
+                        <td><code>sJump</code></td>
+                        <td>clsFinitAuto</td>
+                        <td>Act, NextState</td>
+                        <td>State transition action</td>
+                    </tr>
+                    <tr>
+                        <td><code>sNode</code></td>
+                        <td>clsFinitAuto</td>
+                        <td>Act, ActTie, Flags</td>
+                        <td>State-action node</td>
+                    </tr>
+                    <tr>
+                        <td><code>sRowToAction</code></td>
+                        <td>clsFinitAuto</td>
+                        <td>Vector of sNode</td>
+                        <td>Action row per command</td>
+                    </tr>
+                    <tr>
+                        <td><code>sStateToRow</code></td>
+                        <td>clsFinitAuto</td>
+                        <td>Vector of sRowToAction</td>
+                        <td>State transition table</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <div class="feature-section">
+                <h3>Timer Types</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Enum</th>
+                        <th>Value</th>
+                        <th>Usage</th>
+                    </tr>
+                    <tr>
+                        <td><code>TS_RELATIVE</code></td>
+                        <td>0</td>
+                        <td>Relative phase timing (approach, hold, release)</td>
+                    </tr>
+                    <tr>
+                        <td><code>TS_ABSOLUTE</code></td>
+                        <td>1</td>
+                        <td>Absolute session time limit</td>
+                    </tr>
+                    <tr>
+                        <td><code>TS_CYCLIC</code></td>
+                        <td>2</td>
+                        <td>Periodic decompression rhythm</td>
+                    </tr>
+                    <tr>
+                        <td><code>TS_UNKNOWN</code></td>
+                        <td>3</td>
+                        <td>Invalid timer type</td>
+                    </tr>
+                    <tr>
+                        <td><code>BUSY</code></td>
+                        <td>4</td>
+                        <td>Timer active status</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <h3>Entity Relationship</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+erDiagram
+    TIMESERV {
+        uint TimeCnt
+        vect Reacts
+        vect IdVect
+        vect NextUse
+    }
+    
+    TMRSR {
+        ptr Reactor
+        uint Type
+        long Time
+        bitset Flags
+    }
+    
+    FINITAUTO {
+        uint QntState
+        uint QntCmd
+        vect Jumps
+        uint FirstState
+    }
+    
+    SITEM {
+        ptr Reactor
+        bitset Flags
+    }
+    
+    SJUMP {
+        ptr Act
+        uint NextState
+    }
+    
+    SNODE {
+        ptr Act
+        ptr ActTie
+        bitset Flags
+    }
+    
+    SENSOR {
+        uint Position
+        uint Force
+        bitset Status
+    }
+    
+    TIMESERV ||--o{ TMRSR : manages
+    TIMESERV ||--o{ SITEM : contains
+    FINITAUTO ||--o{ SJUMP : defines
+    FINITAUTO ||--o{ SNODE : contains
+    TMRSR ||--o{ SENSOR : monitors
+                    </pre>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="safety">
+            <h2>Safety Architecture</h2>
+            
+            <div class="feature-section">
+                <h3>Safety Layers</h3>
+                <ul class="feature-list">
+                    <li>Force Limiting — Automatic traction reduction on excessive force</li>
+                    <li>Position Bounds — Hardware limits prevent mechanical over-travel</li>
+                    <li>Emergency Timer — Watchdog for stuck states or unresponsive hardware</li>
+                    <li>State Validation — All state transitions validated by FSM</li>
+                    <li>Hardware Interlocks — Physical emergency stop circuit</li>
+                    <li>Debug Assertions — Fatal error checks in development builds</li>
+                </ul>
+            </div>
+            
+            <h3>Safety Flow</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+graph TD
+    OP[Operator] --> PANEL[Control Panel]
+    PANEL --> FSM[State Machine]
+    FSM --> CHECK{Safety Check}
+    
+    CHECK --> FORCE{Force Limit}
+    FORCE -->|Exceeded| ALERT1[Force Alert]
+    FORCE -->|OK| POS{Position Limit}
+    
+    POS -->|Exceeded| ALERT2[Position Alert]
+    POS -->|OK| TIMER{Watchdog}
+    
+    TIMER -->|Timeout| ALERT3[Timeout Alert]
+    TIMER -->|OK| SAFE[Safe to Proceed]
+    
+    ALERT1 --> STOP[Emergency Stop]
+    ALERT2 --> STOP
+    ALERT3 --> STOP
+    
+    STOP --> RELEASE[Release Traction]
+    RELEASE --> RESET[System Reset]
+    
+    SAFE --> RUN[Normal Operation]
+    
+    ESTOP[Emergency Button] --> HWINT[Hardware Interrupt]
+    HWINT --> ISR[clsISR Handler]
+    ISR --> STOP
+    
+    style STOP fill:#dc3545
+    style ALERT1 fill:#ffc107
+    style ALERT2 fill:#ffc107
+    style ALERT3 fill:#ffc107
+    style SAFE fill:#28a745
+    style RUN fill:#28a745
+                    </pre>
+                </div>
+            </div>
+            
+            <div class="feature-section">
+                <h3>Safety Error Codes</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Check</th>
+                        <th>Condition</th>
+                        <th>Response</th>
+                    </tr>
+                    <tr>
+                        <td><code>CheckIn()</code></td>
+                        <td>Invalid SR pointer, unknown type, negative time</td>
+                        <td>FatalError with context</td>
+                    </tr>
+                    <tr>
+                        <td><code>CheckOut()</code></td>
+                        <td>Invalid handle, dimension mismatch</td>
+                        <td>FatalError with diagnostics</td>
+                    </tr>
+                    <tr>
+                        <td><code>Start()</code></td>
+                        <td>Already started but not ACTIVE/CAPTURE</td>
+                        <td>FatalError state check</td>
+                    </tr>
+                    <tr>
+                        <td><code>RePlan()</code></td>
+                        <td>Zero time, invalid handle</td>
+                        <td>FatalError with timing data</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="deploy">
+            <h2>Build & Deployment</h2>
+            
+            <div class="feature-section">
+                <h3>Build Requirements</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Requirement</th>
+                        <th>Specification</th>
+                    </tr>
+                    <tr>
+                        <td>Compiler</td>
+                        <td>Borland/Turbo C++ 3.0/4.5 or compatible</td>
+                    </tr>
+                    <tr>
+                        <td>Platform</td>
+                        <td>MS-DOS 5.0+ or bare-metal x86</td>
+                    </tr>
+                    <tr>
+                        <td>Target CPU</td>
+                        <td>Intel 386, 486, or Pentium</td>
+                    </tr>
+                    <tr>
+                        <td>Memory</td>
+                        <td>Minimum 640KB conventional</td>
+                    </tr>
+                    <tr>
+                        <td>Hardware</td>
+                        <td>Programmable timer (8253/8254), ADC for sensors</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <div class="feature-section">
+                <h3>Build Commands</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>Command</th>
+                        <th>Output</th>
+                    </tr>
+                    <tr>
+                        <td><code>make -f TMR.MAK</code></td>
+                        <td>Timer service library (timer/)</td>
+                    </tr>
+                    <tr>
+                        <td><code>make -f 2CAM.MAK</code></td>
+                        <td>Main VAD camera application</td>
+                    </tr>
+                    <tr>
+                        <td><code>make -f T_PAN.MAK</code></td>
+                        <td>Positioning control tests</td>
+                    </tr>
+                    <tr>
+                        <td><code>make -f T_FIN_AU.MAK</code></td>
+                        <td>State machine tests</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <h3>Build Pipeline</h3>
+            <div class="diagram-container">
+                <div class="scale-controls">
+                    <button class="scale-btn" data-scale-delta="-10">−</button>
+                    <span class="scale-display">100%</span>
+                    <button class="scale-btn" data-scale-delta="10">+</button>
+                    <button class="scale-btn" data-reset-scale>⟲</button>
+                </div>
+                <div class="diagram-wrapper">
+                    <pre class="mermaid">
+graph TD
+    SRC[Source Files CPP HPP INL] --> COMP[Compiler]
+    COMP --> OBJ[Object Files OBJ]
+    OBJ --> LINK[Linker]
+    LINK --> EXE[Executable]
+    
+    LIB[Library Files LIB] --> LINK
+    
+ subgraph Timer_Module[Timer Module]
+        TMR_SRC[TMR_SERV.CPP]
+        TMR_SRC --> TMR_OBJ[TMR_SERV.OBJ]
+    end
+    
+ subgraph Camera_Module[Camera Module]
+        CAM_SRC[2CAM.CPP]
+        CAM_SRC --> CAM_OBJ[2CAM.OBJ]
+    end
+    
+    TMR_OBJ --> LINK
+    CAM_OBJ --> LINK
+    
+    EXE --> DEPLOY[Deployment]
+    DEPLOY --> TARGET[VAD Camera Hardware]
+    
+    style EXE fill:#28a745
+    style TARGET fill:#667eea
+                    </pre>
+                </div>
+            </div>
+            
+            <div class="feature-section">
+                <h3>Project Files</h3>
+                <table class="info-table">
+                    <tr>
+                        <th>File</th>
+                        <th>Description</th>
+                    </tr>
+                    <tr>
+                        <td><code>TMR.PRJ</code></td>
+                        <td>Timer service library project</td>
+                    </tr>
+                    <tr>
+                        <td><code>2CAM.PRJ</code></td>
+                        <td>Main 2-camera application project</td>
+                    </tr>
+                    <tr>
+                        <td><code>T_PAN.PRJ</code></td>
+                        <td>Pan/tilt positioning tests</td>
+                    </tr>
+                    <tr>
+                        <td><code>T_FIN_AU.PRJ</code></td>
+                        <td>Finite state machine tests</td>
+                    </tr>
+                    <tr>
+                        <td><code>T_BSENSO.PRJ</code></td>
+                        <td>Sensor boundary tests</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script src="mermaid-height-util.js"></script>
+    <script>
+        const adjuster = new MermaidHeightAdjuster();
+    </script>
+</body>
+</html>
